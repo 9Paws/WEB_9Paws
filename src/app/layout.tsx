@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   description: siteConfig.description,
   icons: {
     icon: siteConfig.logo,
+    shortcut: siteConfig.logo,
+    apple: siteConfig.logo,
   },
 };
 
