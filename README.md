@@ -35,7 +35,7 @@ WEB_9Paws/
 │   └── brand/                  # Logo & favicon Miu Miu
 ├── src/
 │   ├── app/
-│   │   ├── api/bills/[token]/  # Route Handlers proxy tới Backend & mock
+│   │   ├── api/bills/[token]/  # Route Handlers proxy tới Backend
 │   │   ├── bill/[token]/       # Trang chi tiết hóa đơn công khai
 │   │   ├── layout.tsx          # Root layout & metadata/favicon
 │   │   └── page.tsx            # Trang chủ Landing Page + tra cứu shareToken
@@ -64,7 +64,6 @@ cp .env.example .env
 | Biến | Mô tả | Ví dụ |
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_BASE_URL` | URL gốc của Backend API | `https://ninepaws.dpdns.org/api/v1` |
-| `NINEPAWS_MOCK` | Bật/tắt chế độ dữ liệu mock (`1` = mock, `0` = gọi BE thật) | `0` |
 | `NEXT_PUBLIC_SITE_URL` | URL public của Web FE (tùy chọn) | `https://app.ninepaws.dpdns.org` |
 
 ---
