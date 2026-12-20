@@ -95,6 +95,16 @@ export function subscribeBillUpdates(
 export function useBillLive(token: string, initialBill: BillPublic) {
   const [bill, setBill] = React.useState<BillPublic>(initialBill);
   const [isStale, setIsStale] = React.useState(false);
+  const lastSignatureRef = React.useRef<string>(JSON.stringify(initialBill));
+
+  const applyBillIfChanged = React.useCallback((nextBill: BillPublic) => {
+    const nextSig = JSON.stringify(nextBill);
+    if (nextSig !== lastSignatureRef.current) {
+      lastSignatureRef.current = nextSig;
+      setBill(nextBill);
+    }
+    setIsStale(false);
+  }, []);
 
   const refresh = React.useCallback(async () => {
     try {
@@ -106,24 +116,22 @@ export function useBillLive(token: string, initialBill: BillPublic) {
         return;
       }
       const next = (await res.json()) as BillPublic;
-      setBill(next);
-      setIsStale(false);
+      applyBillIfChanged(next);
     } catch {
       setIsStale(true);
     }
-  }, [token]);
+  }, [token, applyBillIfChanged]);
+
+  const settled = isBillSettled(bill);
 
   React.useEffect(() => {
-    if (isBillSettled(bill)) {
+    if (settled) {
       return;
     }
 
     const sub = subscribeBillUpdates(
       token,
-      (nextBill) => {
-        setBill(nextBill);
-        setIsStale(false);
-      },
+      applyBillIfChanged,
       () => {
         setIsStale(true);
       }
@@ -132,7 +140,7 @@ export function useBillLive(token: string, initialBill: BillPublic) {
     return () => {
       sub.unsubscribe();
     };
-  }, [token]);
+  }, [token, settled, applyBillIfChanged]);
 
   return { bill, refresh, isStale };
 }
