@@ -1,24 +1,22 @@
 import type { BillResult } from '@/types/bill';
 import { adaptPublicBill, type BackendPublicSplitBill } from '@/lib/bill-adapter';
-import { confirmMockTransfer, getMockBill } from '@/lib/mock/store';
 
-function isMockMode(): boolean {
-  return process.env.NINEPAWS_MOCK === '1' || !process.env.NEXT_PUBLIC_API_BASE_URL;
-}
+const DEFAULT_API_BASE_URL = 'https://ninepaws.dpdns.org/api/v1';
 
 function resolveApiRoot(): string {
-  return process.env.NEXT_PUBLIC_API_BASE_URL!
+  return (process.env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_API_BASE_URL)
     .replace(/\/+$/, '')
     .replace(/\/api\/v1$/i, '');
 }
 
 export async function getBill(token: string): Promise<BillResult> {
-  if (isMockMode()) {
-    return getMockBill(token);
+  const cleanToken = token.trim();
+  if (!cleanToken) {
+    return { ok: false, reason: 'not_found' };
   }
 
   const base = resolveApiRoot();
-  const url = `${base}/api/v1/public/split-bills/${encodeURIComponent(token)}`;
+  const url = `${base}/api/v1/public/split-bills/${encodeURIComponent(cleanToken)}`;
 
   try {
     const res = await fetch(url, {
@@ -36,12 +34,21 @@ export async function getBill(token: string): Promise<BillResult> {
       return { ok: false, reason: 'network' };
     }
 
-    const json = (await res.json()) as { data?: BackendPublicSplitBill };
-    if (!json?.data) {
+    const json = (await res.json()) as
+      | { data?: BackendPublicSplitBill }
+      | BackendPublicSplitBill;
+    const payload =
+      json && typeof json === 'object' && 'data' in json && json.data
+        ? json.data
+        : json && typeof json === 'object' && 'title' in json && 'totalAmount' in json
+          ? (json as BackendPublicSplitBill)
+          : undefined;
+
+    if (!payload) {
       return { ok: false, reason: 'not_found' };
     }
 
-    return { ok: true, bill: adaptPublicBill(token, json.data) };
+    return { ok: true, bill: adaptPublicBill(cleanToken, payload) };
   } catch {
     return { ok: false, reason: 'network' };
   }
@@ -51,18 +58,11 @@ export async function confirmTransfer(
   token: string,
   memberId: string
 ): Promise<{ ok: boolean; status: 'PENDING' | 'PAID'; persisted: boolean }> {
-  if (isMockMode()) {
-    const res = confirmMockTransfer(token, memberId);
-    if (!res.found) {
-      return { ok: false, status: 'PENDING', persisted: false };
-    }
-    return { ok: true, status: res.status, persisted: true };
-  }
-
+  const cleanToken = token.trim();
   const base = resolveApiRoot();
   // TODO(backend): Assumed public confirm-transfer endpoint; backend OpenAPI does not yet expose this route.
   const url = `${base}/api/v1/public/split-bills/${encodeURIComponent(
-    token
+    cleanToken
   )}/participants/${encodeURIComponent(memberId)}/confirm-transfer`;
 
   try {
