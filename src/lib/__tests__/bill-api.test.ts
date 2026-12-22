@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getBill } from '../bill-api';
+import { confirmTransfer, getBill } from '../bill-api';
 
 describe('getBill', () => {
   const originalEnv = { ...process.env };
@@ -57,5 +57,54 @@ describe('getBill', () => {
     const res = await getBill('   ');
     expect(res).toEqual({ ok: false, reason: 'not_found' });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('confirmTransfer', () => {
+  const originalEnv = { ...process.env };
+
+  beforeEach(() => {
+    delete process.env.NEXT_PUBLIC_API_BASE_URL;
+  });
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('returns persisted: true when backend returns 200 OK', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await confirmTransfer('tok-1', 'mem-1');
+    expect(res).toEqual({ ok: true, status: 'PENDING', persisted: true });
+  });
+
+  it.each([401, 403, 404, 405, 501])(
+    'gracefully falls back to local PENDING when backend returns %i',
+    async (status) => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: false, status });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const res = await confirmTransfer('tok-1', 'mem-1');
+      expect(res).toEqual({ ok: true, status: 'PENDING', persisted: false });
+    }
+  );
+
+  it('returns ok: false on 500 server error or network failure', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+    expect(await confirmTransfer('tok-1', 'mem-1')).toEqual({
+      ok: false,
+      status: 'PENDING',
+      persisted: false,
+    });
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network')));
+    expect(await confirmTransfer('tok-1', 'mem-1')).toEqual({
+      ok: false,
+      status: 'PENDING',
+      persisted: false,
+    });
   });
 });

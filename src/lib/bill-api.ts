@@ -60,7 +60,7 @@ export async function confirmTransfer(
 ): Promise<{ ok: boolean; status: 'PENDING' | 'PAID'; persisted: boolean }> {
   const cleanToken = token.trim();
   const base = resolveApiRoot();
-  // TODO(backend): Assumed public confirm-transfer endpoint; backend OpenAPI does not yet expose this route.
+  // TODO(backend): Assumed public confirm-transfer endpoint; Spring Security currently returns 401 until this route is exposed.
   const url = `${base}/api/v1/public/split-bills/${encodeURIComponent(
     cleanToken
   )}/participants/${encodeURIComponent(memberId)}/confirm-transfer`;
@@ -72,7 +72,13 @@ export async function confirmTransfer(
       signal: AbortSignal.timeout(8000),
     });
 
-    if (res.status === 404 || res.status === 405 || res.status === 501) {
+    if (
+      res.status === 401 ||
+      res.status === 403 ||
+      res.status === 404 ||
+      res.status === 405 ||
+      res.status === 501
+    ) {
       return { ok: true, status: 'PENDING', persisted: false };
     }
 
