@@ -35,8 +35,14 @@ export function ConfirmTransferDialog({
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
+      const data = (await res.json().catch(() => null)) as { persisted?: boolean } | null;
       onConfirmed(member.id);
-      toast('Đã báo cho Host', { tone: 'success' });
+      toast(
+        data?.persisted
+          ? 'Đã báo cho chủ bill xác nhận'
+          : 'Đã ghi nhận đã chuyển khoản. Chủ bill sẽ kiểm tra và xác nhận.',
+        { tone: 'success' }
+      );
       onClose();
     } catch {
       toast('Không thể gửi xác nhận, vui lòng thử lại', { tone: 'error' });

@@ -66,11 +66,15 @@ export function useLocalStorage<T>(
       const resolved = typeof next === 'function' ? (next as (p: T) => T)(current) : next;
       try {
         const raw = JSON.stringify(resolved);
-        window.localStorage.setItem(key, raw);
         cacheRef.current = { raw, parsed: resolved };
+        try {
+          window.localStorage.setItem(key, raw);
+        } catch {
+          // Ignore storage quota / private mode errors; keep in-memory cache updated
+        }
         window.dispatchEvent(new CustomEvent(LOCAL_EVENT, { detail: key }));
       } catch {
-        // Ignore storage errors
+        // Ignore serialization errors
       }
     },
     [key, getSnapshot]

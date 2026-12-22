@@ -4,13 +4,12 @@ import * as React from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Dialog } from '@/components/ui/dialog';
 import { useCopy } from '@/hooks/use-copy';
-import { BANK_APPS, buildBankDeepLink } from '@/lib/bank-apps';
 import { slugify } from '@/lib/bill-logic';
 import { formatAccountNumber, formatTime, formatVnd } from '@/lib/format';
 import { getMemberQrPayload } from '@/lib/vietqr';
 import { siteConfig } from '@/site.config';
+import { BankPickerDialog } from '@/components/bill/bank-picker-dialog';
 import { QrCode } from '@/components/bill/qr-code';
 import type { BillPublic, MemberShare, PaymentStatus } from '@/types/bill';
 
@@ -67,7 +66,6 @@ export function PaymentPanel({
   status: PaymentStatus | null;
   onOpenConfirm: () => void;
 }) {
-  const copy = useCopy();
   const [qrDataUrl, setQrDataUrl] = React.useState<string | null>(null);
   const [bankPickerOpen, setBankPickerOpen] = React.useState(false);
 
@@ -132,11 +130,6 @@ export function PaymentPanel({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  };
-
-  const handleCopyBillLink = () => {
-    if (typeof window === 'undefined') return;
-    void copy(window.location.href, 'link bill');
   };
 
   const isEWallet =
@@ -235,40 +228,17 @@ export function PaymentPanel({
             </Button>
           )}
         </div>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          className="hidden lg:inline-flex w-full"
-          onClick={handleCopyBillLink}
-        >
-          Sao chép link bill
-        </Button>
       </div>
 
-      <Dialog
+      <BankPickerDialog
         open={bankPickerOpen}
         onClose={() => setBankPickerOpen(false)}
-        title="Chọn ứng dụng thanh toán"
-      >
-        <div className="grid grid-cols-2 gap-2.5">
-          {BANK_APPS.map((app) => (
-            <a
-              key={app.id}
-              href={buildBankDeepLink(app.id, {
-                bin: bill.bank.bin,
-                accountNumber: bill.bank.accountNumber,
-                amount: member.amountDue,
-                memo: member.memo,
-              })}
-              onClick={() => setBankPickerOpen(false)}
-              className="flex min-h-11 items-center justify-center rounded-xl border border-border bg-white px-3 py-2.5 text-sm font-semibold text-foreground hover:border-primary-300 hover:bg-primary-50/60"
-            >
-              {app.name}
-            </a>
-          ))}
-        </div>
-      </Dialog>
+        bank={bill.bank}
+        amount={member.amountDue}
+        memo={member.memo}
+        canSaveQr={Boolean(qrDataUrl)}
+        onSaveQr={handleSaveQr}
+      />
     </Card>
   );
 }
