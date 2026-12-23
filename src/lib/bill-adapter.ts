@@ -77,7 +77,7 @@ function formatShortDayMonth(iso?: string): string {
   if (Number.isNaN(d.getTime())) return '';
   const dd = String(d.getDate()).padStart(2, '0');
   const mm = String(d.getMonth() + 1).padStart(2, '0');
-  return `${dd}/${mm}`;
+  return `${dd} ${mm}`;
 }
 
 function hasTransferTemplate(template?: string): boolean {
@@ -95,16 +95,7 @@ function resolveTransferTemplate(
     .replace(/\{(hóa đơn|hoa don|bill)\}/gi, params.billTitle)
     .replace(/\{(ngày|ngay|date)\}/gi, shortDate);
 
-  return replaced
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toUpperCase()
-    .replace(/[^A-Z0-9 /_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 50);
+  return sanitizeMemo(replaced);
 }
 
 function mapPaymentStatus(status: BackendPublicParticipant['paymentStatus']): PaymentStatus {

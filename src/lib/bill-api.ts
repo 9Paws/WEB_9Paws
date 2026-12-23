@@ -57,10 +57,18 @@ export async function getBill(token: string): Promise<BillResult> {
 export async function confirmTransfer(
   token: string,
   memberId: string
-): Promise<{ ok: boolean; status: 'PENDING' | 'PAID'; persisted: boolean }> {
+): Promise<{
+  ok: boolean;
+  status: 'PENDING' | 'PAID';
+  persisted: boolean;
+  httpStatus?: number;
+}> {
   const cleanToken = token.trim();
+  if (!cleanToken || !memberId.trim()) {
+    return { ok: false, status: 'PENDING', persisted: false, httpStatus: 400 };
+  }
+
   const base = resolveApiRoot();
-  // TODO(backend): Assumed public confirm-transfer endpoint; Spring Security currently returns 401 until this route is exposed.
   const url = `${base}/api/v1/public/split-bills/${encodeURIComponent(
     cleanToken
   )}/participants/${encodeURIComponent(memberId)}/confirm-transfer`;
@@ -72,21 +80,39 @@ export async function confirmTransfer(
       signal: AbortSignal.timeout(8000),
     });
 
-    if (
-      res.status === 401 ||
-      res.status === 403 ||
-      res.status === 404 ||
-      res.status === 405 ||
-      res.status === 501
-    ) {
-      return { ok: true, status: 'PENDING', persisted: false };
-    }
-
     if (!res.ok) {
-      return { ok: false, status: 'PENDING', persisted: false };
+      return {
+        ok: false,
+        status: 'PENDING',
+        persisted: false,
+        httpStatus: res.status,
+      };
     }
 
-    return { ok: true, status: 'PENDING', persisted: true };
+    let status: 'PENDING' | 'PAID' = 'PENDING';
+    try {
+      const json = (await res.json()) as {
+        data?: {
+          paymentStatus?: string;
+          participants?: Array<{ id?: string; paymentStatus?: string }>;
+        };
+        paymentStatus?: string;
+      } | null;
+      const payload = json && typeof json === 'object' && 'data' in json ? json.data : json;
+      const directStatus = payload?.paymentStatus;
+      const participantStatus =
+        payload && 'participants' in payload && Array.isArray(payload.participants)
+          ? payload.participants.find((p) => p.id === memberId)?.paymentStatus
+          : undefined;
+      const rawStatus = directStatus ?? participantStatus;
+      if (rawStatus && rawStatus.startsWith('PAID')) {
+        status = 'PAID';
+      }
+    } catch {
+      // Empty or non-JSON 2xx response defaults to PENDING
+    }
+
+    return { ok: true, status, persisted: true, httpStatus: res.status };
   } catch {
     return { ok: false, status: 'PENDING', persisted: false };
   }

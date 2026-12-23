@@ -3,6 +3,7 @@ import {
   buildVietQrPayload,
   crc16ccitt,
   extractMemo,
+  getMemberQrPayload,
   isValidCrc,
   parseTlv,
   sanitizeMemo,
@@ -37,7 +38,43 @@ describe('vietqr', () => {
     expect(parseTlv(payload).has('54')).toBe(false);
   });
 
-  it('sanitizes Vietnamese diacritics and limits length to 25', () => {
-    expect(sanitizeMemo('Nguyễn Văn An chuyển tiền lẩu cuối tuần')).toBe('NGUYEN VAN AN CHUYEN TIEN');
+  it('sanitizes Vietnamese diacritics and preserves full memo up to 95 chars', () => {
+    expect(sanitizeMemo('Nguyễn Văn An chuyển tiền lẩu cuối tuần 14/12')).toBe(
+      'NGUYEN VAN AN CHUYEN TIEN LAU CUOI TUAN 14 12'
+    );
+  });
+
+  it('rebuilds QR payload when backend qrPayload has a truncated memo', () => {
+    const truncatedQr = buildVietQrPayload({
+      bin: '970436',
+      accountNumber: '1029384756',
+      amount: 100000,
+      memo: 'VAN PHU TRA TIEN',
+    });
+    const payload = getMemberQrPayload(
+      {
+        token: 't1',
+        title: 'An trua',
+        createdAt: '',
+        hostName: 'Host',
+        totalAmount: 100000,
+        currency: 'VND',
+        bank: { bin: '970436', name: 'Vietcombank', accountNumber: '1029384756', accountName: 'HOST' },
+        members: [],
+        summary: { subtotal: 100000, vat: 0, serviceCharge: 0, voucher: 0, rounding: 0 },
+      },
+      {
+        id: 'm1',
+        name: 'Văn Phú',
+        amountDue: 100000,
+        status: 'UNPAID',
+        memo: 'VAN PHU TRA TIEN AN TRUA UIT 14 12',
+        qrPayload: truncatedQr,
+        items: [],
+        allocations: { vat: 0, serviceCharge: 0, voucher: 0, rounding: 0 },
+      }
+    );
+    expect(isValidCrc(payload)).toBe(true);
+    expect(extractMemo(payload)).toBe('VAN PHU TRA TIEN AN TRUA UIT 14 12');
   });
 });

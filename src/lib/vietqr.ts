@@ -37,7 +37,7 @@ export function parseTlv(payload: string): Map<string, string> {
   return map;
 }
 
-export function sanitizeMemo(input: string): string {
+export function sanitizeMemo(input: string, maxLength = 95): string {
   return input
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -47,7 +47,8 @@ export function sanitizeMemo(input: string): string {
     .replace(/[^A-Z0-9 ]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 25);
+    .slice(0, maxLength)
+    .trim();
 }
 
 export function buildVietQrPayload(params: {
@@ -106,8 +107,12 @@ export function isValidCrc(payload?: string): boolean {
 }
 
 export function getMemberQrPayload(bill: BillPublic, member: MemberShare): string {
+  const expectedMemo = sanitizeMemo(member.memo);
   if (member.qrPayload && isValidCrc(member.qrPayload)) {
-    return member.qrPayload;
+    const payloadMemo = extractMemo(member.qrPayload);
+    if (!expectedMemo || (payloadMemo && sanitizeMemo(payloadMemo) === expectedMemo)) {
+      return member.qrPayload;
+    }
   }
   return buildVietQrPayload({
     bin: bill.bank.bin,
