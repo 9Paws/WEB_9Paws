@@ -9,9 +9,11 @@ export async function POST(
   const result = await confirmTransfer(token, memberId);
 
   if (!result.ok) {
+    const status =
+      result.httpStatus && result.httpStatus >= 400 ? result.httpStatus : 502;
     return NextResponse.json(
-      { error: 'not_found' },
-      { status: 404, headers: { 'Cache-Control': 'no-store' } }
+      { error: 'confirm_failed' },
+      { status, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 

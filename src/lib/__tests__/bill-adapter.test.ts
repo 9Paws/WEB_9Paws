@@ -69,7 +69,7 @@ describe('bill-adapter', () => {
       ],
     });
 
-    expect(adapted.members[0].memo).toBe('VAN PHU TRA TIEN AN TRUA UIT 14/12');
+    expect(adapted.members[0].memo).toBe('VAN PHU TRA TIEN AN TRUA UIT 14 12');
     expect(adapted.members[0].qrPayload).toBeUndefined();
   });
 });

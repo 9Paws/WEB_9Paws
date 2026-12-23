@@ -74,32 +74,33 @@ describe('confirmTransfer', () => {
   });
 
   it('returns persisted: true when backend returns 200 OK', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { paymentStatus: 'PENDING_CONFIRMATION' } }),
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     const res = await confirmTransfer('tok-1', 'mem-1');
-    expect(res).toEqual({ ok: true, status: 'PENDING', persisted: true });
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://ninepaws.dpdns.org/api/v1/public/split-bills/tok-1/participants/mem-1/confirm-transfer',
+      expect.objectContaining({ method: 'POST', cache: 'no-store' })
+    );
+    expect(res).toEqual({ ok: true, status: 'PENDING', persisted: true, httpStatus: 200 });
   });
 
-  it.each([401, 403, 404, 405, 501])(
-    'gracefully falls back to local PENDING when backend returns %i',
+  it.each([401, 403, 404, 405, 500, 501])(
+    'returns ok: false with httpStatus when backend returns %i',
     async (status) => {
       const fetchMock = vi.fn().mockResolvedValue({ ok: false, status });
       vi.stubGlobal('fetch', fetchMock);
 
       const res = await confirmTransfer('tok-1', 'mem-1');
-      expect(res).toEqual({ ok: true, status: 'PENDING', persisted: false });
+      expect(res).toEqual({ ok: false, status: 'PENDING', persisted: false, httpStatus: status });
     }
   );
 
-  it('returns ok: false on 500 server error or network failure', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
-    expect(await confirmTransfer('tok-1', 'mem-1')).toEqual({
-      ok: false,
-      status: 'PENDING',
-      persisted: false,
-    });
-
+  it('returns ok: false on network failure', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network')));
     expect(await confirmTransfer('tok-1', 'mem-1')).toEqual({
       ok: false,
