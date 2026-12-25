@@ -1,21 +1,49 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildBankDeepLink,
+  buildFallbackAppLaunchUrl,
   detectMobilePlatform,
+  EXTRA_NON_DEEPLINK_APPS,
   FALLBACK_BANK_APPS,
   filterBankApps,
+  mergeWithExtraBankApps,
   normalizeVietQrApps,
 } from '../bank-apps';
 
 describe('bank-apps', () => {
-  it('omits unsupported VietQR deeplink IDs and uses vib-2 for MyVIB', () => {
-    const ids = new Set(FALLBACK_BANK_APPS.map((a) => a.id));
-    expect(ids.has('stb')).toBe(false);
-    expect(ids.has('msb')).toBe(false);
-    expect(ids.has('momo')).toBe(false);
-    expect(ids.has('vib')).toBe(false);
-    expect(ids.has('vib-2')).toBe(true);
-    expect(ids.has('vcb')).toBe(true);
+  it('includes deeplink banks in FALLBACK_BANK_APPS and non-deeplink banks/wallets in EXTRA_NON_DEEPLINK_APPS', () => {
+    const fallbackIds = new Set(FALLBACK_BANK_APPS.map((a) => a.id));
+    expect(fallbackIds.has('vib')).toBe(false);
+    expect(fallbackIds.has('vib-2')).toBe(true);
+    expect(fallbackIds.has('vcb')).toBe(true);
+
+    const extraIds = new Set(EXTRA_NON_DEEPLINK_APPS.map((a) => a.id));
+    expect(extraIds.has('stb')).toBe(true);
+    expect(extraIds.has('msb')).toBe(true);
+    expect(extraIds.has('momo')).toBe(true);
+    expect(extraIds.has('zalopay')).toBe(true);
+  });
+
+  it('merges VietQR deeplink apps with extra banks & e-wallets', () => {
+    const merged = mergeWithExtraBankApps(FALLBACK_BANK_APPS);
+    const momo = merged.find((a) => a.id === 'momo');
+    const stb = merged.find((a) => a.id === 'stb');
+    const vcb = merged.find((a) => a.id === 'vcb');
+
+    expect(momo?.category).toBe('wallet');
+    expect(momo?.supportsDeeplink).toBe(false);
+    expect(stb?.category).toBe('bank');
+    expect(stb?.supportsDeeplink).toBe(false);
+    expect(vcb?.supportsDeeplink).toBe(true);
+  });
+
+  it('builds fallback launch URLs for Android and iOS', () => {
+    const momo = EXTRA_NON_DEEPLINK_APPS.find((a) => a.id === 'momo')!;
+    expect(buildFallbackAppLaunchUrl(momo, 'android')).toBe(
+      'intent://#Intent;scheme=momo;package=com.mservice.momotransfer;end'
+    );
+    expect(buildFallbackAppLaunchUrl(momo, 'ios')).toBe('momo://');
+    expect(buildFallbackAppLaunchUrl(momo, 'desktop')).toBeNull();
   });
 
   it('normalizes VietQR apps, deduplicates vib when vib-2 exists, and puts popular banks first', () => {
@@ -31,13 +59,11 @@ describe('bank-apps', () => {
   });
 
   it('filters bank apps case- and diacritic-insensitively', () => {
-    expect(filterBankApps(FALLBACK_BANK_APPS, 'vietcombank').some((a) => a.id === 'vcb')).toBe(
-      true
-    );
-    expect(filterBankApps(FALLBACK_BANK_APPS, 'ngan hang so').some((a) => a.id === 'cake')).toBe(
-      true
-    );
-    expect(filterBankApps(FALLBACK_BANK_APPS, 'tcb').some((a) => a.id === 'tcb')).toBe(true);
+    const all = mergeWithExtraBankApps(FALLBACK_BANK_APPS);
+    expect(filterBankApps(all, 'vietcombank').some((a) => a.id === 'vcb')).toBe(true);
+    expect(filterBankApps(all, 'ngan hang so').some((a) => a.id === 'cake')).toBe(true);
+    expect(filterBankApps(all, 'momo').some((a) => a.id === 'momo')).toBe(true);
+    expect(filterBankApps(all, 'sacombank').some((a) => a.id === 'stb')).toBe(true);
   });
 
   it('detects mobile platform from user agent', () => {

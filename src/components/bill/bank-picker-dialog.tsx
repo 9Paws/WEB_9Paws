@@ -1,29 +1,36 @@
 'use client';
 
 import * as React from 'react';
-import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { useToast } from '@/components/ui/toast';
 import {
   buildBankDeepLink,
+  buildFallbackAppLaunchUrl,
   detectMobilePlatform,
   FALLBACK_BANK_APPS,
   filterBankApps,
+  mergeWithExtraBankApps,
   type BankAppOption,
   type MobilePlatform,
 } from '@/lib/bank-apps';
+import { cn } from '@/lib/cn';
 import type { BillPublic } from '@/types/bill';
 
 function BankLogo({ app }: { app: BankAppOption }) {
   const [errored, setErrored] = React.useState(false);
 
   if (!app.logo || errored) {
-    const initials = app.name.slice(0, 2).toUpperCase();
+    const label = app.shortLabel ?? app.name.slice(0, 2).toUpperCase();
     return (
       <span
         aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-xs font-bold text-primary-700"
+        style={app.brandColor ? { backgroundColor: app.brandColor } : undefined}
+        className={cn(
+          'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[10px] font-extrabold tracking-tight shadow-xs',
+          app.brandColor ? 'text-white' : 'bg-primary-50 text-primary-700'
+        )}
       >
-        {initials}
+        {label}
       </span>
     );
   }
@@ -33,16 +40,18 @@ function BankLogo({ app }: { app: BankAppOption }) {
     <img
       src={app.logo}
       alt=""
-      width={32}
-      height={32}
+      width={36}
+      height={36}
       loading="lazy"
       onError={() => setErrored(true)}
-      className="h-8 w-8 shrink-0 rounded-lg object-cover bg-white border border-border/60"
+      className="h-9 w-9 shrink-0 rounded-xl object-cover bg-white border border-border/60 shadow-2xs"
     />
   );
 }
 
 const emptySubscribe = () => () => {};
+
+type CategoryTab = 'all' | 'bank' | 'wallet';
 
 export function BankPickerDialog({
   open,
@@ -61,8 +70,12 @@ export function BankPickerDialog({
   canSaveQr: boolean;
   onSaveQr: () => void;
 }) {
-  const [apps, setApps] = React.useState<BankAppOption[]>(FALLBACK_BANK_APPS);
+  const { toast } = useToast();
+  const [apps, setApps] = React.useState<BankAppOption[]>(() =>
+    mergeWithExtraBankApps(FALLBACK_BANK_APPS)
+  );
   const [query, setQuery] = React.useState('');
+  const [tab, setTab] = React.useState<CategoryTab>('all');
   const platform = React.useSyncExternalStore(
     emptySubscribe,
     () => detectMobilePlatform(),
@@ -72,6 +85,7 @@ export function BankPickerDialog({
 
   const handleClose = React.useCallback(() => {
     setQuery('');
+    setTab('all');
     onClose();
   }, [onClose]);
 
@@ -92,11 +106,11 @@ export function BankPickerDialog({
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { apps?: BankAppOption[] } | null) => {
         if (!cancelled && data?.apps && data.apps.length > 0) {
-          setApps(data.apps);
+          setApps(mergeWithExtraBankApps(data.apps));
         }
       })
       .catch(() => {
-        // Keep FALLBACK_BANK_APPS on error
+        // Keep merged FALLBACK_BANK_APPS on error
       });
 
     return () => {
@@ -104,27 +118,42 @@ export function BankPickerDialog({
     };
   }, [open, platform]);
 
-  const filteredApps = React.useMemo(
-    () => filterBankApps(apps, query),
-    [apps, query]
-  );
+  const filteredApps = React.useMemo(() => {
+    const byTab =
+      tab === 'all'
+        ? apps
+        : apps.filter((a) => (a.category ?? 'bank') === tab);
+    return filterBankApps(byTab, query);
+  }, [apps, query, tab]);
+
+  const handleNonDeeplinkApp = (app: BankAppOption) => {
+    if (canSaveQr) {
+      onSaveQr();
+    }
+    toast(
+      `Đã lưu mã QR vào ảnh! Đang mở ${app.name}, hãy chọn Quét QR từ thư viện ảnh.`,
+      { tone: 'success' }
+    );
+    handleClose();
+
+    const launchUrl = buildFallbackAppLaunchUrl(app, platform);
+    if (launchUrl) {
+      window.setTimeout(() => {
+        window.location.href = launchUrl;
+      }, 350);
+    }
+  };
 
   return (
-    <Dialog open={open} onClose={handleClose} title="Chọn ứng dụng ngân hàng">
+    <Dialog open={open} onClose={handleClose} title="Chọn ngân hàng / ví điện tử">
       <div className="space-y-3">
-        {platform === 'desktop' && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-900">
-            Mở app ngân hàng hoạt động trên điện thoại Android / iOS. Trên máy tính, bạn hãy quét mã QR ở màn hình chính.
-          </div>
-        )}
-
         <div className="relative">
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm ngân hàng (VD: Vietcombank, MB, Techcombank...)"
-            aria-label="Tìm ứng dụng ngân hàng"
+            placeholder="Tìm ngân hàng hoặc ví (VD: VCB, MoMo, Sacombank...)"
+            aria-label="Tìm ứng dụng thanh toán"
             className="w-full rounded-xl border border-border bg-white px-3.5 py-2.5 pr-9 text-sm text-foreground placeholder:text-muted focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-100"
           />
           {query && (
@@ -139,51 +168,93 @@ export function BankPickerDialog({
           )}
         </div>
 
+        {/* Category Filter Tabs */}
+        <div className="flex items-center gap-1.5 rounded-xl bg-primary-50/70 p-1">
+          {(
+            [
+              { key: 'all', label: 'Tất cả' },
+              { key: 'bank', label: 'Ngân hàng' },
+              { key: 'wallet', label: 'Ví điện tử' },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setTab(item.key)}
+              className={cn(
+                'flex-1 rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer',
+                tab === item.key
+                  ? 'bg-white text-primary-600 shadow-xs'
+                  : 'text-muted hover:text-foreground'
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
         <div className="max-h-[46vh] overflow-y-auto pr-1">
           {filteredApps.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted">
-              Không tìm thấy ngân hàng phù hợp với &ldquo;{query}&rdquo;.
+              Không tìm thấy ứng dụng phù hợp với &ldquo;{query}&rdquo;.
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-2">
-              {filteredApps.map((app) => (
-                <a
-                  key={app.id}
-                  href={buildBankDeepLink(app.id, {
-                    bin: bank.bin,
-                    accountNumber: bank.accountNumber,
-                    amount,
-                    memo,
-                    accountName: bank.accountName,
-                  })}
-                  onClick={handleClose}
-                  className="flex min-h-12 items-center gap-2.5 rounded-xl border border-border bg-white px-2.5 py-2 text-left text-xs font-semibold text-foreground transition-colors hover:border-primary-300 hover:bg-primary-50/60"
-                >
-                  <BankLogo app={app} />
-                  <span className="min-w-0 truncate">{app.name}</span>
-                </a>
-              ))}
+              {filteredApps.map((app) => {
+                const isDeeplink = app.supportsDeeplink !== false;
+                if (isDeeplink) {
+                  return (
+                    <a
+                      key={app.id}
+                      href={buildBankDeepLink(app.id, {
+                        bin: bank.bin,
+                        accountNumber: bank.accountNumber,
+                        amount,
+                        memo,
+                        accountName: bank.accountName,
+                      })}
+                      onClick={handleClose}
+                      className="flex min-h-14 items-center gap-2.5 rounded-xl border border-border bg-white px-2.5 py-2 text-left transition-all hover:border-primary-300 hover:bg-primary-50/60 active:scale-[0.98]"
+                    >
+                      <BankLogo app={app} />
+                      <div className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-bold text-foreground">
+                          {app.name}
+                        </span>
+                        <span className="block truncate text-[10px] font-medium text-emerald-600">
+                          Mở nhanh VietQR
+                        </span>
+                      </div>
+                    </a>
+                  );
+                }
+
+                return (
+                  <button
+                    key={app.id}
+                    type="button"
+                    onClick={() => handleNonDeeplinkApp(app)}
+                    className="flex min-h-14 items-center gap-2.5 rounded-xl border border-border bg-white px-2.5 py-2 text-left transition-all hover:border-primary-300 hover:bg-primary-50/60 active:scale-[0.98] cursor-pointer"
+                  >
+                    <BankLogo app={app} />
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-bold text-foreground">
+                        {app.name}
+                      </span>
+                      <span className="block truncate text-[10px] font-medium text-amber-600">
+                        Lưu QR & mở app
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-primary-50/40 px-3 py-2.5">
-          <p className="text-[11px] leading-relaxed text-muted">
-            Không thấy ngân hàng hoặc ví của bạn (Sacombank, MSB, MoMo, ZaloPay...)? Hãy lưu mã QR rồi mở app chọn Quét mã từ thư viện ảnh.
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!canSaveQr}
-            onClick={() => {
-              onSaveQr();
-              handleClose();
-            }}
-            className="shrink-0"
-          >
-            Lưu mã QR
-          </Button>
-        </div>
+        <p className="rounded-xl border border-border/80 bg-primary-50/40 px-3 py-2 text-[11px] leading-relaxed text-muted">
+          Ngân hàng có nhãn <strong className="text-emerald-700">Mở nhanh VietQR</strong> sẽ điền sẵn số tiền & nội dung. Các ngân hàng / ví khác sẽ tự động lưu ảnh QR để bạn quét từ thư viện ảnh.
+        </p>
       </div>
     </Dialog>
   );
