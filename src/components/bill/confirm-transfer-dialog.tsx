@@ -54,28 +54,34 @@ export function ConfirmTransferDialog({
   return (
     <Dialog open={open} onClose={onClose} title="Xác nhận đã chuyển khoản">
       <div className="space-y-4">
-        <p className="text-sm text-muted">
-          Hãy chắc chắn bạn đã chuyển khoản đúng số tiền và nội dung bên dưới để Host dễ đối chiếu nhé.
+        <p className="text-sm text-muted leading-relaxed">
+          Hãy chắc chắn bạn đã chuyển khoản đúng số tiền và nội dung bên dưới để chủ bill dễ đối chiếu nhé.
         </p>
 
-        <div className="rounded-xl border border-border bg-primary-50/40 p-3.5 space-y-2 text-sm">
+        <div className="rounded-2xl border border-primary-100 bg-gradient-to-br from-primary-50/60 to-rose-50/40 p-4 space-y-2.5 text-sm">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-muted">Số tiền</span>
-            <span className="font-extrabold text-primary-600 tabular-nums">
+            <span className="text-xs font-medium text-muted">Số tiền</span>
+            <span className="text-base font-extrabold text-primary-600 tabular-nums">
               {formatVnd(member.amountDue)}
             </span>
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-muted">Nội dung CK</span>
-            <span className="font-mono font-semibold text-foreground">{member.memo}</span>
+          <div className="flex items-center justify-between gap-2 border-t border-primary-100/70 pt-2">
+            <span className="text-xs font-medium text-muted">Nội dung CK</span>
+            <span className="font-mono text-xs font-bold text-foreground text-right break-all">
+              {member.memo}
+            </span>
           </div>
         </div>
 
         <div className="flex items-center justify-end gap-2.5 pt-1">
-          <Button variant="outline" onClick={onClose} disabled={submitting}>
+          <Button variant="outline" onClick={onClose} disabled={submitting} className="rounded-xl">
             Hủy
           </Button>
-          <Button onClick={handleConfirm} loading={submitting}>
+          <Button
+            onClick={handleConfirm}
+            loading={submitting}
+            className="rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 shadow-sm"
+          >
             Xác nhận đã chuyển
           </Button>
         </div>
