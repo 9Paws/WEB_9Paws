@@ -18,11 +18,11 @@ export function DebtBreakdown({ member }: { member: MemberShare }) {
   const visibleExtras = extras.filter((e) => e.visible);
 
   return (
-    <Card className="p-5">
+    <Card className="animate-fade-up stagger-2 p-5 border-primary-100/90 bg-white/95 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-muted">Bạn cần trả</p>
-          <p className="mt-0.5 text-2xl font-extrabold text-primary-600">
+          <p className="text-xs font-semibold text-muted">Bạn cần trả</p>
+          <p className="mt-0.5 text-2xl font-extrabold bg-gradient-to-r from-orange-600 to-rose-600 bg-clip-text text-transparent tabular-nums">
             {formatVnd(member.amountDue)}
           </p>
         </div>
@@ -32,7 +32,7 @@ export function DebtBreakdown({ member }: { member: MemberShare }) {
           aria-expanded={expanded}
           aria-controls={panelId}
           onClick={() => setUserExpanded((prev) => !(prev ?? isDesktop))}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-primary-50/60 cursor-pointer"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-primary-200/80 bg-primary-50/40 px-3 py-2 text-xs font-bold text-primary-700 transition-colors hover:bg-primary-100/60 cursor-pointer"
         >
           <span>{expanded ? 'Thu gọn chi tiết' : 'Xem chi tiết'}</span>
           <svg
@@ -41,7 +41,7 @@ export function DebtBreakdown({ member }: { member: MemberShare }) {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
@@ -53,16 +53,19 @@ export function DebtBreakdown({ member }: { member: MemberShare }) {
       </div>
 
       {expanded && (
-        <div id={panelId} className="mt-4 border-t border-border pt-4 space-y-2.5 text-sm">
+        <div id={panelId} className="mt-4 border-t border-border/70 pt-4 space-y-2.5 text-sm">
           {items.length > 0 ? (
             <>
               <div className="space-y-2">
                 {items.map((item, idx) => (
-                  <div key={`${item.name}-${idx}`} className="flex items-center justify-between gap-3">
-                    <span className="text-foreground">
+                  <div
+                    key={`${item.name}-${idx}`}
+                    className="flex items-center justify-between gap-3 rounded-xl bg-primary-50/35 px-3 py-2"
+                  >
+                    <span className="font-medium text-foreground">
                       {item.name} × {item.quantity}
                     </span>
-                    <span className="font-medium text-foreground tabular-nums">
+                    <span className="font-bold text-foreground tabular-nums">
                       {formatVnd(item.amount)}
                     </span>
                   </div>
@@ -71,13 +74,13 @@ export function DebtBreakdown({ member }: { member: MemberShare }) {
 
               <div className="flex items-center justify-between gap-3 border-t border-dashed border-border pt-2.5 text-muted">
                 <span>Tạm tính</span>
-                <span className="tabular-nums">{formatVnd(subtotal)}</span>
+                <span className="tabular-nums font-medium">{formatVnd(subtotal)}</span>
               </div>
             </>
           ) : (
             <div className="flex items-center justify-between gap-3 text-muted">
               <span>Phần chia của bạn</span>
-              <span className="tabular-nums">{formatVnd(total)}</span>
+              <span className="tabular-nums font-medium">{formatVnd(total)}</span>
             </div>
           )}
 
@@ -86,7 +89,7 @@ export function DebtBreakdown({ member }: { member: MemberShare }) {
               key={extra.key}
               className={cn(
                 'flex items-center justify-between gap-3',
-                extra.key === 'voucher' ? 'text-emerald-600 font-medium' : 'text-muted'
+                extra.key === 'voucher' ? 'text-emerald-600 font-semibold' : 'text-muted'
               )}
             >
               <span>{extra.label}</span>
@@ -99,12 +102,12 @@ export function DebtBreakdown({ member }: { member: MemberShare }) {
           ))}
 
           {member.customNote && (
-            <p className="rounded-lg bg-primary-50/50 px-3 py-2 text-xs text-muted">
-              Ghi chú: {member.customNote}
+            <p className="rounded-xl bg-amber-50/80 border border-amber-200/70 px-3 py-2 text-xs font-medium text-amber-900">
+              📝 Ghi chú: {member.customNote}
             </p>
           )}
 
-          <div className="flex items-center justify-between gap-3 border-t border-border pt-2.5 font-bold text-foreground">
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-2.5 font-extrabold text-foreground">
             <span>Tổng cộng</span>
             <span className="text-base text-primary-600 tabular-nums">{formatVnd(total)}</span>
           </div>

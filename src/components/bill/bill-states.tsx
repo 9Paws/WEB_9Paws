@@ -18,8 +18,8 @@ function StateShell({
 }) {
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-md p-8 text-center">
-        <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-primary-50">
+      <Card className="animate-fade-up w-full max-w-md p-8 text-center border-primary-100/90 bg-white/95 shadow-md">
+        <div className="animate-float mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-tr from-orange-100 via-rose-100 to-amber-100 ring-4 ring-primary-50">
           <Image
             src={siteConfig.logo}
             alt={siteConfig.name}
@@ -28,8 +28,8 @@ function StateShell({
             className="h-16 w-16 rounded-full object-cover"
           />
         </div>
-        <h1 className="text-xl font-bold text-foreground">{title}</h1>
-        <p className="mt-2 text-sm text-muted">{description}</p>
+        <h1 className="text-xl font-extrabold text-foreground">{title}</h1>
+        <p className="mt-2 text-sm text-muted leading-relaxed">{description}</p>
         {action && <div className="mt-6 flex justify-center">{action}</div>}
       </Card>
     </main>
@@ -66,6 +66,7 @@ export function BillNetworkError() {
         <Button
           onClick={() => startTransition(() => router.refresh())}
           loading={isPending}
+          className="rounded-xl bg-gradient-to-r from-orange-500 to-rose-500"
         >
           Thử lại
         </Button>

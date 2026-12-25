@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import {
   FALLBACK_BANK_APPS,
+  mergeWithExtraBankApps,
   normalizeVietQrApps,
   type RawVietQrApp,
 } from '@/lib/bank-apps';
@@ -26,11 +27,11 @@ export async function GET(request: Request) {
     }
 
     const json = (await res.json()) as { apps?: RawVietQrApp[] };
-    const apps = normalizeVietQrApps(Array.isArray(json.apps) ? json.apps : []);
+    const normalized = normalizeVietQrApps(Array.isArray(json.apps) ? json.apps : []);
 
-    if (apps.length === 0) {
+    if (normalized.length === 0) {
       return NextResponse.json(
-        { apps: FALLBACK_BANK_APPS, source: 'fallback' },
+        { apps: mergeWithExtraBankApps(FALLBACK_BANK_APPS), source: 'fallback' },
         {
           status: 200,
           headers: { 'Cache-Control': 'public, s-maxage=300' },
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json(
-      { apps, source: 'vietqr' },
+      { apps: mergeWithExtraBankApps(normalized), source: 'vietqr' },
       {
         status: 200,
         headers: {
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
     );
   } catch {
     return NextResponse.json(
-      { apps: FALLBACK_BANK_APPS, source: 'fallback' },
+      { apps: mergeWithExtraBankApps(FALLBACK_BANK_APPS), source: 'fallback' },
       {
         status: 200,
         headers: { 'Cache-Control': 'public, s-maxage=300' },

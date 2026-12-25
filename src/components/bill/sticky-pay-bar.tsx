@@ -23,17 +23,20 @@ export function StickyPayBar({
   };
 
   return (
-    <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white/95 backdrop-blur px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(31,26,23,0.06)]">
+    <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-primary-100 bg-white/90 backdrop-blur-xl px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(240,90,34,0.10)]">
       <div className="mx-auto flex max-w-[640px] items-center justify-between gap-3">
         {status === 'UNPAID' && (
           <>
             <div>
-              <p className="text-[11px] font-medium text-muted">Số tiền cần trả</p>
-              <p className="text-lg font-extrabold text-primary-600 tabular-nums">
+              <p className="text-[11px] font-semibold text-muted">Số tiền cần trả</p>
+              <p className="text-lg font-extrabold bg-gradient-to-r from-orange-600 to-rose-600 bg-clip-text text-transparent tabular-nums">
                 {formatVnd(member.amountDue)}
               </p>
             </div>
-            <Button onClick={handleScrollToQr} className="shrink-0">
+            <Button
+              onClick={handleScrollToQr}
+              className="shrink-0 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 shadow-sm shadow-orange-200"
+            >
               Thanh toán
             </Button>
           </>
@@ -41,8 +44,8 @@ export function StickyPayBar({
 
         {status === 'PENDING' && (
           <div className="flex w-full items-center justify-between gap-3 py-1">
-            <span className="text-sm font-bold text-amber-800">Chờ Host xác nhận</span>
-            <span className="text-sm font-bold text-foreground tabular-nums">
+            <span className="text-sm font-bold text-amber-800">⏳ Chờ Host xác nhận</span>
+            <span className="text-sm font-extrabold text-foreground tabular-nums">
               {formatVnd(member.amountDue)}
             </span>
           </div>
