@@ -150,7 +150,7 @@ export function PaymentPanel({
   };
 
   const isEWallet =
-    bill.bank.bin === '971025' ||
+    ['971025', '971101', '971005', '971011'].includes(bill.bank.bin) ||
     /momo|zalopay|viettel|vnpt|shopee/i.test(bill.bank.name);
 
   return (

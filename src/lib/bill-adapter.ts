@@ -69,6 +69,9 @@ const BIN_TO_BANK_NAME: Record<string, string> = {
   '970426': 'MSB',
   '970405': 'Agribank',
   '971025': 'MoMo',
+  '971101': 'ZaloPay',
+  '971005': 'Viettel Money',
+  '971011': 'VNPT Money',
 };
 
 function formatShortDayMonth(iso?: string): string {
