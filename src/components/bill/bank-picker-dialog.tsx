@@ -6,9 +6,11 @@ import { useToast } from '@/components/ui/toast';
 import {
   buildBankDeepLink,
   buildFallbackAppLaunchUrl,
+  buildVietQrOpenAppLink,
   detectMobilePlatform,
   FALLBACK_BANK_APPS,
   filterBankApps,
+  getBankDeeplinkMode,
   mergeWithExtraBankApps,
   type BankAppOption,
   type MobilePlatform,
@@ -126,7 +128,7 @@ export function BankPickerDialog({
     return filterBankApps(byTab, query);
   }, [apps, query, tab]);
 
-  const handleNonDeeplinkApp = (app: BankAppOption) => {
+  const handleSaveQrAndLaunch = (app: BankAppOption, launchUrl: string | null) => {
     if (canSaveQr) {
       onSaveQr();
     }
@@ -136,7 +138,6 @@ export function BankPickerDialog({
     );
     handleClose();
 
-    const launchUrl = buildFallbackAppLaunchUrl(app, platform);
     if (launchUrl) {
       window.setTimeout(() => {
         window.location.href = launchUrl;
@@ -201,8 +202,8 @@ export function BankPickerDialog({
           ) : (
             <div className="grid grid-cols-2 gap-2">
               {filteredApps.map((app) => {
-                const isDeeplink = app.supportsDeeplink !== false;
-                if (isDeeplink) {
+                const mode = getBankDeeplinkMode(app);
+                if (mode === 'autofill') {
                   return (
                     <a
                       key={app.id}
@@ -222,18 +223,23 @@ export function BankPickerDialog({
                           {app.name}
                         </span>
                         <span className="block truncate text-[10px] font-medium text-emerald-600">
-                          Mở nhanh VietQR
+                          Tự điền VietQR
                         </span>
                       </div>
                     </a>
                   );
                 }
 
+                const launchUrl =
+                  mode === 'vietqr_open'
+                    ? buildVietQrOpenAppLink(app.id)
+                    : buildFallbackAppLaunchUrl(app, platform);
+
                 return (
                   <button
                     key={app.id}
                     type="button"
-                    onClick={() => handleNonDeeplinkApp(app)}
+                    onClick={() => handleSaveQrAndLaunch(app, launchUrl)}
                     className="flex min-h-14 items-center gap-2.5 rounded-xl border border-border bg-white px-2.5 py-2 text-left transition-all hover:border-primary-300 hover:bg-primary-50/60 active:scale-[0.98] cursor-pointer"
                   >
                     <BankLogo app={app} />
@@ -253,7 +259,7 @@ export function BankPickerDialog({
         </div>
 
         <p className="rounded-xl border border-border/80 bg-primary-50/40 px-3 py-2 text-[11px] leading-relaxed text-muted">
-          Ngân hàng có nhãn <strong className="text-emerald-700">Mở nhanh VietQR</strong> sẽ điền sẵn số tiền & nội dung. Các ngân hàng / ví khác sẽ tự động lưu ảnh QR để bạn quét từ thư viện ảnh.
+          Ngân hàng có nhãn <strong className="text-emerald-700">Tự điền VietQR</strong> (MB, VietinBank, BIDV, ACB, OCB) sẽ điền sẵn số tiền & nội dung. Các ngân hàng / ví khác sẽ tự động tải ảnh QR rồi mở app để bạn quét từ thư viện ảnh.
         </p>
       </div>
     </Dialog>
