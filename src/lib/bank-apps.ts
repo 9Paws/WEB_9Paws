@@ -1,3 +1,7 @@
+import { siteConfig } from '@/site.config';
+
+export type DeeplinkMode = 'autofill' | 'vietqr_open' | 'custom_open';
+
 export interface BankAppOption {
   id: string;
   name: string;
@@ -5,6 +9,8 @@ export interface BankAppOption {
   logo?: string;
   category?: 'bank' | 'wallet';
   supportsDeeplink?: boolean;
+  autofill?: boolean;
+  deeplinkMode?: DeeplinkMode;
   androidPackage?: string;
   iosScheme?: string;
   urlScheme?: string;
@@ -13,6 +19,16 @@ export interface BankAppOption {
 }
 
 export type MobilePlatform = 'android' | 'ios' | 'desktop';
+
+export const AUTOFILL_VIETQR_APP_IDS: ReadonlySet<string> = new Set([
+  'icb',
+  'bidv',
+  'ocb',
+  'acb',
+  'mb',
+]);
+
+export const DEFAULT_RETURN_URL = 'https://app.ninepaws.dpdns.org';
 
 export const POPULAR_BANK_APP_IDS: readonly string[] = [
   'vcb',
@@ -50,39 +66,39 @@ function cdnLogo(id: string): string {
  * https://api.vietqr.io/v2/android-app-deeplinks and ios-app-deeplinks).
  */
 export const FALLBACK_BANK_APPS: BankAppOption[] = [
-  { id: 'vcb', name: 'VCB Digibank', bankName: 'Vietcombank', logo: cdnLogo('vcb'), category: 'bank', supportsDeeplink: true },
-  { id: 'tcb', name: 'Techcombank Mobile', bankName: 'Techcombank', logo: cdnLogo('tcb'), category: 'bank', supportsDeeplink: true },
-  { id: 'mb', name: 'MB Bank', bankName: 'MB Bank', logo: cdnLogo('mb'), category: 'bank', supportsDeeplink: true },
-  { id: 'icb', name: 'VietinBank iPay', bankName: 'VietinBank', logo: cdnLogo('icb'), category: 'bank', supportsDeeplink: true },
-  { id: 'bidv', name: 'BIDV SmartBanking', bankName: 'BIDV', logo: cdnLogo('bidv'), category: 'bank', supportsDeeplink: true },
-  { id: 'acb', name: 'ACB ONE', bankName: 'ACB', logo: cdnLogo('acb'), category: 'bank', supportsDeeplink: true },
-  { id: 'vpb', name: 'VPBank NEO', bankName: 'VPBank', logo: cdnLogo('vpb'), category: 'bank', supportsDeeplink: true },
-  { id: 'tpb', name: 'TPBank Mobile', bankName: 'TPBank', logo: cdnLogo('tpb'), category: 'bank', supportsDeeplink: true },
-  { id: 'vib-2', name: 'MyVIB', bankName: 'VIB', logo: cdnLogo('vib-2'), category: 'bank', supportsDeeplink: true },
-  { id: 'hdb', name: 'HDBank', bankName: 'HDBank', logo: cdnLogo('hdb'), category: 'bank', supportsDeeplink: true },
-  { id: 'shb', name: 'SHB SAHA', bankName: 'SHB', logo: cdnLogo('shb'), category: 'bank', supportsDeeplink: true },
-  { id: 'ocb', name: 'OCB OMNI', bankName: 'OCB', logo: cdnLogo('ocb'), category: 'bank', supportsDeeplink: true },
-  { id: 'vba', name: 'Agribank Plus', bankName: 'Agribank', logo: cdnLogo('vba'), category: 'bank', supportsDeeplink: true },
-  { id: 'lpb', name: 'LPBank', bankName: 'LPBank', logo: cdnLogo('lpb'), category: 'bank', supportsDeeplink: true },
-  { id: 'cake', name: 'CAKE - Ngân hàng số', bankName: 'CAKE by VPBank', logo: cdnLogo('cake'), category: 'bank', supportsDeeplink: true },
-  { id: 'timo', name: 'Timo by BVBank', bankName: 'Timo', logo: cdnLogo('timo'), category: 'bank', supportsDeeplink: true },
-  { id: 'seab', name: 'SeAMobile', bankName: 'SeABank', logo: cdnLogo('seab'), category: 'bank', supportsDeeplink: true },
-  { id: 'scb', name: 'SCB Mobile Banking', bankName: 'SCB', logo: cdnLogo('scb'), category: 'bank', supportsDeeplink: true },
-  { id: 'shbvn', name: 'Shinhan SOL Việt Nam', bankName: 'Shinhan Bank', logo: cdnLogo('shbvn'), category: 'bank', supportsDeeplink: true },
-  { id: 'abb', name: 'ABBank', bankName: 'ABBank', logo: cdnLogo('abb'), category: 'bank', supportsDeeplink: true },
-  { id: 'eib', name: 'Eximbank EDigi', bankName: 'Eximbank', logo: cdnLogo('eib'), category: 'bank', supportsDeeplink: true },
-  { id: 'pvcb', name: 'PVConnect', bankName: 'PVcomBank', logo: cdnLogo('pvcb'), category: 'bank', supportsDeeplink: true },
-  { id: 'wvn', name: 'Woori WON Vietnam', bankName: 'Woori Bank', logo: cdnLogo('wvn'), category: 'bank', supportsDeeplink: true },
-  { id: 'klb', name: 'KienlongBank Plus', bankName: 'KienlongBank', logo: cdnLogo('klb'), category: 'bank', supportsDeeplink: true },
-  { id: 'bvb', name: 'BAOVIET Smart', bankName: 'BaoViet Bank', logo: cdnLogo('bvb'), category: 'bank', supportsDeeplink: true },
-  { id: 'vab', name: 'Vietbank Digital Plus', bankName: 'Vietbank', logo: cdnLogo('vab'), category: 'bank', supportsDeeplink: true },
-  { id: 'ncb', name: 'NCB iziMobile', bankName: 'NCB', logo: cdnLogo('ncb'), category: 'bank', supportsDeeplink: true },
-  { id: 'acb-biz', name: 'ACB ONE Biz', bankName: 'ACB', logo: cdnLogo('acb-biz'), category: 'bank', supportsDeeplink: true },
-  { id: 'mbv', name: 'MBV Bank', bankName: 'MBV Bank', logo: 'https://cdn.vietqr.io/bank-app-icon/oceanbank-android.webp', category: 'bank', supportsDeeplink: true },
-  { id: 'pbvn', name: 'PB engage VN', bankName: 'Public Bank Vietnam', logo: cdnLogo('pbvn'), category: 'bank', supportsDeeplink: true },
-  { id: 'sgicb', name: 'SAIGONBANK Smart Banking', bankName: 'SAIGONBANK', logo: cdnLogo('sgicb'), category: 'bank', supportsDeeplink: true },
-  { id: 'cimb', name: 'Octo by CIMB Vietnam', bankName: 'CIMB Vietnam', logo: cdnLogo('cimb'), category: 'bank', supportsDeeplink: true },
-  { id: 'coopbank', name: 'Co-opBank Mobile Banking', bankName: 'Co-opBank', logo: cdnLogo('coopbank'), category: 'bank', supportsDeeplink: true },
+  { id: 'vcb', name: 'VCB Digibank', bankName: 'Vietcombank', logo: cdnLogo('vcb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'tcb', name: 'Techcombank Mobile', bankName: 'Techcombank', logo: cdnLogo('tcb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'mb', name: 'MB Bank', bankName: 'MB Bank', logo: cdnLogo('mb'), category: 'bank', supportsDeeplink: true, autofill: true, deeplinkMode: 'autofill' },
+  { id: 'icb', name: 'VietinBank iPay', bankName: 'VietinBank', logo: cdnLogo('icb'), category: 'bank', supportsDeeplink: true, autofill: true, deeplinkMode: 'autofill' },
+  { id: 'bidv', name: 'BIDV SmartBanking', bankName: 'BIDV', logo: cdnLogo('bidv'), category: 'bank', supportsDeeplink: true, autofill: true, deeplinkMode: 'autofill' },
+  { id: 'acb', name: 'ACB ONE', bankName: 'ACB', logo: cdnLogo('acb'), category: 'bank', supportsDeeplink: true, autofill: true, deeplinkMode: 'autofill' },
+  { id: 'vpb', name: 'VPBank NEO', bankName: 'VPBank', logo: cdnLogo('vpb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'tpb', name: 'TPBank Mobile', bankName: 'TPBank', logo: cdnLogo('tpb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'vib-2', name: 'MyVIB', bankName: 'VIB', logo: cdnLogo('vib-2'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'hdb', name: 'HDBank', bankName: 'HDBank', logo: cdnLogo('hdb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'shb', name: 'SHB SAHA', bankName: 'SHB', logo: cdnLogo('shb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'ocb', name: 'OCB OMNI', bankName: 'OCB', logo: cdnLogo('ocb'), category: 'bank', supportsDeeplink: true, autofill: true, deeplinkMode: 'autofill' },
+  { id: 'vba', name: 'Agribank Plus', bankName: 'Agribank', logo: cdnLogo('vba'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'lpb', name: 'LPBank', bankName: 'LPBank', logo: cdnLogo('lpb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'cake', name: 'CAKE - Ngân hàng số', bankName: 'CAKE by VPBank', logo: cdnLogo('cake'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'timo', name: 'Timo by BVBank', bankName: 'Timo', logo: cdnLogo('timo'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'seab', name: 'SeAMobile', bankName: 'SeABank', logo: cdnLogo('seab'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'scb', name: 'SCB Mobile Banking', bankName: 'SCB', logo: cdnLogo('scb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'shbvn', name: 'Shinhan SOL Việt Nam', bankName: 'Shinhan Bank', logo: cdnLogo('shbvn'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'abb', name: 'ABBank', bankName: 'ABBank', logo: cdnLogo('abb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'eib', name: 'Eximbank EDigi', bankName: 'Eximbank', logo: cdnLogo('eib'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'pvcb', name: 'PVConnect', bankName: 'PVcomBank', logo: cdnLogo('pvcb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'wvn', name: 'Woori WON Vietnam', bankName: 'Woori Bank', logo: cdnLogo('wvn'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'klb', name: 'KienlongBank Plus', bankName: 'KienlongBank', logo: cdnLogo('klb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'bvb', name: 'BAOVIET Smart', bankName: 'BaoViet Bank', logo: cdnLogo('bvb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'vab', name: 'Vietbank Digital Plus', bankName: 'Vietbank', logo: cdnLogo('vab'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'ncb', name: 'NCB iziMobile', bankName: 'NCB', logo: cdnLogo('ncb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'acb-biz', name: 'ACB ONE Biz', bankName: 'ACB', logo: cdnLogo('acb-biz'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'mbv', name: 'MBV Bank', bankName: 'MBV Bank', logo: 'https://cdn.vietqr.io/bank-app-icon/oceanbank-android.webp', category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'pbvn', name: 'PB engage VN', bankName: 'Public Bank Vietnam', logo: cdnLogo('pbvn'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'sgicb', name: 'SAIGONBANK Smart Banking', bankName: 'SAIGONBANK', logo: cdnLogo('sgicb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'cimb', name: 'Octo by CIMB Vietnam', bankName: 'CIMB Vietnam', logo: cdnLogo('cimb'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
+  { id: 'coopbank', name: 'Co-opBank Mobile Banking', bankName: 'Co-opBank', logo: cdnLogo('coopbank'), category: 'bank', supportsDeeplink: true, autofill: false, deeplinkMode: 'vietqr_open' },
 ];
 
 /**
@@ -231,7 +247,9 @@ export const EXTRA_NON_DEEPLINK_APPS: BankAppOption[] = [
     bankName: 'UOB Vietnam',
     category: 'bank',
     supportsDeeplink: false,
-    androidPackage: 'com.uob.mightyvn',
+    autofill: false,
+    deeplinkMode: 'custom_open',
+    androidPackage: 'com.uob.mighty.vn',
     iosScheme: 'uobtmrw',
     urlScheme: 'uobtmrw',
     brandColor: '#00377B',
@@ -303,6 +321,14 @@ export interface RawVietQrApp {
   appName?: string;
   bankName?: string;
   appLogo?: string;
+  autofill?: number | boolean;
+}
+
+export function getBankDeeplinkMode(app: BankAppOption): DeeplinkMode {
+  if (app.deeplinkMode) return app.deeplinkMode;
+  if (app.supportsDeeplink === false) return 'custom_open';
+  if (app.autofill || AUTOFILL_VIETQR_APP_IDS.has(app.id)) return 'autofill';
+  return 'vietqr_open';
 }
 
 export function normalizeVietQrApps(rawApps: readonly RawVietQrApp[]): BankAppOption[] {
@@ -312,6 +338,10 @@ export function normalizeVietQrApps(rawApps: readonly RawVietQrApp[]): BankAppOp
     const id = item.appId?.trim();
     const name = item.appName?.trim();
     if (!id || !name) continue;
+    const isAutofill =
+      item.autofill === 1 ||
+      item.autofill === true ||
+      (item.autofill === undefined && AUTOFILL_VIETQR_APP_IDS.has(id));
     if (!byId.has(id)) {
       byId.set(id, {
         id,
@@ -320,6 +350,8 @@ export function normalizeVietQrApps(rawApps: readonly RawVietQrApp[]): BankAppOp
         logo: item.appLogo?.trim() || undefined,
         category: 'bank',
         supportsDeeplink: true,
+        autofill: isAutofill,
+        deeplinkMode: isAutofill ? 'autofill' : 'vietqr_open',
       });
     }
   }
@@ -343,16 +375,23 @@ export function mergeWithExtraBankApps(
   const byId = new Map<string, BankAppOption>();
 
   for (const app of vietQrApps) {
+    const deeplinkMode = getBankDeeplinkMode(app);
     byId.set(app.id, {
       ...app,
       category: app.category ?? 'bank',
       supportsDeeplink: app.supportsDeeplink ?? true,
+      autofill: deeplinkMode === 'autofill',
+      deeplinkMode,
     });
   }
 
   for (const extra of EXTRA_NON_DEEPLINK_APPS) {
     if (!byId.has(extra.id)) {
-      byId.set(extra.id, extra);
+      byId.set(extra.id, {
+        ...extra,
+        autofill: false,
+        deeplinkMode: 'custom_open',
+      });
     }
   }
 
@@ -403,6 +442,20 @@ export function filterBankApps(
   });
 }
 
+export function resolveReturnUrl(explicitUrl?: string): string {
+  const candidate = explicitUrl?.trim();
+  if (candidate && candidate.startsWith('https://')) {
+    return candidate;
+  }
+  if (typeof window !== 'undefined' && window.location?.href?.startsWith('https://')) {
+    return window.location.href;
+  }
+  if (siteConfig.siteUrl && siteConfig.siteUrl.startsWith('https://')) {
+    return siteConfig.siteUrl;
+  }
+  return DEFAULT_RETURN_URL;
+}
+
 export function buildBankDeepLink(
   appId: string,
   params: {
@@ -411,17 +464,30 @@ export function buildBankDeepLink(
     amount: number;
     memo: string;
     accountName?: string;
+    returnUrl?: string;
   }
 ): string {
-  const { bin, accountNumber, amount, memo, accountName } = params;
-  const search = new URLSearchParams({
-    app: appId,
-    ba: `${accountNumber}@${bin}`,
-    am: String(Math.round(amount)),
-    tn: memo,
-  });
-  if (accountName?.trim()) {
-    search.set('bn', accountName.trim());
+  const { bin, accountNumber, amount, memo, accountName, returnUrl } = params;
+  const cleanAccount = accountNumber.trim();
+  const cleanBin = bin.trim();
+  const parts: string[] = [
+    `app=${encodeURIComponent(appId.trim())}`,
+    `ba=${encodeURIComponent(cleanAccount)}@${encodeURIComponent(cleanBin)}`,
+  ];
+  const roundedAmount = Math.round(amount);
+  if (roundedAmount > 0) {
+    parts.push(`am=${roundedAmount}`);
   }
-  return `https://dl.vietqr.io/pay?${search.toString()}`;
+  if (memo.trim()) {
+    parts.push(`tn=${encodeURIComponent(memo.trim())}`);
+  }
+  if (accountName?.trim()) {
+    parts.push(`bn=${encodeURIComponent(accountName.trim())}`);
+  }
+  parts.push(`url=${encodeURIComponent(resolveReturnUrl(returnUrl))}`);
+  return `https://dl.vietqr.io/pay?${parts.join('&')}`;
+}
+
+export function buildVietQrOpenAppLink(appId: string, returnUrl?: string): string {
+  return `https://dl.vietqr.io/pay?app=${encodeURIComponent(appId.trim())}&url=${encodeURIComponent(resolveReturnUrl(returnUrl))}`;
 }

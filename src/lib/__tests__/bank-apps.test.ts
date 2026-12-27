@@ -2,39 +2,33 @@ import { describe, expect, it } from 'vitest';
 import {
   buildBankDeepLink,
   buildFallbackAppLaunchUrl,
+  buildVietQrOpenAppLink,
+  DEFAULT_RETURN_URL,
   detectMobilePlatform,
   EXTRA_NON_DEEPLINK_APPS,
   FALLBACK_BANK_APPS,
   filterBankApps,
+  getBankDeeplinkMode,
   mergeWithExtraBankApps,
   normalizeVietQrApps,
 } from '../bank-apps';
 
 describe('bank-apps', () => {
-  it('includes deeplink banks in FALLBACK_BANK_APPS and non-deeplink banks/wallets in EXTRA_NON_DEEPLINK_APPS', () => {
-    const fallbackIds = new Set(FALLBACK_BANK_APPS.map((a) => a.id));
-    expect(fallbackIds.has('vib')).toBe(false);
-    expect(fallbackIds.has('vib-2')).toBe(true);
-    expect(fallbackIds.has('vcb')).toBe(true);
-
-    const extraIds = new Set(EXTRA_NON_DEEPLINK_APPS.map((a) => a.id));
-    expect(extraIds.has('stb')).toBe(true);
-    expect(extraIds.has('msb')).toBe(true);
-    expect(extraIds.has('momo')).toBe(true);
-    expect(extraIds.has('zalopay')).toBe(true);
-  });
-
-  it('merges VietQR deeplink apps with extra banks & e-wallets', () => {
+  it('classifies VietQR autofill, VietQR open-only, and custom non-deeplink apps into 3 tiers', () => {
     const merged = mergeWithExtraBankApps(FALLBACK_BANK_APPS);
-    const momo = merged.find((a) => a.id === 'momo');
-    const stb = merged.find((a) => a.id === 'stb');
-    const vcb = merged.find((a) => a.id === 'vcb');
+    const mb = merged.find((a) => a.id === 'mb')!;
+    const bidv = merged.find((a) => a.id === 'bidv')!;
+    const vcb = merged.find((a) => a.id === 'vcb')!;
+    const momo = merged.find((a) => a.id === 'momo')!;
+    const stb = merged.find((a) => a.id === 'stb')!;
 
-    expect(momo?.category).toBe('wallet');
-    expect(momo?.supportsDeeplink).toBe(false);
-    expect(stb?.category).toBe('bank');
-    expect(stb?.supportsDeeplink).toBe(false);
-    expect(vcb?.supportsDeeplink).toBe(true);
+    expect(getBankDeeplinkMode(mb)).toBe('autofill');
+    expect(getBankDeeplinkMode(bidv)).toBe('autofill');
+    expect(getBankDeeplinkMode(vcb)).toBe('vietqr_open');
+    expect(getBankDeeplinkMode(momo)).toBe('custom_open');
+    expect(getBankDeeplinkMode(stb)).toBe('custom_open');
+    expect(momo.category).toBe('wallet');
+    expect(stb.category).toBe('bank');
   });
 
   it('builds fallback launch URLs for Android and iOS', () => {
@@ -46,16 +40,23 @@ describe('bank-apps', () => {
     expect(buildFallbackAppLaunchUrl(momo, 'desktop')).toBeNull();
   });
 
-  it('normalizes VietQR apps, deduplicates vib when vib-2 exists, and puts popular banks first', () => {
+  it('normalizes VietQR apps, preserves autofill flag, and deduplicates vib when vib-2 exists', () => {
     const normalized = normalizeVietQrApps([
-      { appId: 'coopbank', appName: 'Co-opBank Mobile Banking' },
-      { appId: 'vib', appName: 'MyVIB' },
-      { appId: 'vib-2', appName: 'MyVIB', bankName: 'VIB' },
-      { appId: 'vcb', appName: 'VCB Digibank', bankName: 'Vietcombank' },
+      { appId: 'coopbank', appName: 'Co-opBank Mobile Banking', autofill: 0 },
+      { appId: 'vib', appName: 'MyVIB', autofill: 0 },
+      { appId: 'vib-2', appName: 'MyVIB', bankName: 'VIB', autofill: 0 },
+      { appId: 'vcb', appName: 'VCB Digibank', bankName: 'Vietcombank', autofill: 0 },
+      { appId: 'bidv', appName: 'BIDV SmartBanking', bankName: 'BIDV', autofill: 1 },
       { appId: '', appName: 'Invalid' },
     ]);
 
-    expect(normalized.map((a) => a.id)).toEqual(['vcb', 'vib-2', 'coopbank']);
+    expect(normalized.map((a) => a.id)).toEqual(['vcb', 'bidv', 'vib-2', 'coopbank']);
+    const bidv = normalized.find((a) => a.id === 'bidv');
+    const vcb = normalized.find((a) => a.id === 'vcb');
+    expect(bidv?.deeplinkMode).toBe('autofill');
+    expect(bidv?.autofill).toBe(true);
+    expect(vcb?.deeplinkMode).toBe('vietqr_open');
+    expect(vcb?.autofill).toBe(false);
   });
 
   it('filters bank apps case- and diacritic-insensitively', () => {
@@ -72,21 +73,36 @@ describe('bank-apps', () => {
     expect(detectMobilePlatform('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('desktop');
   });
 
-  it('builds VietQR deeplink URL with encoded parameters', () => {
-    const url = buildBankDeepLink('vcb', {
+  it('builds VietQR autofill deeplink with literal @, %20 spaces, and mandatory https url', () => {
+    const url = buildBankDeepLink('bidv', {
       bin: '970403',
       accountNumber: '93210706',
       amount: 30000.4,
       memo: 'NHAN PAYS FOR COM GA',
       accountName: 'NGUYEN DAI HUNG',
+      returnUrl: 'https://app.ninepaws.dpdns.org/bill/abc',
     });
+
+    expect(url).toContain('ba=93210706@970403');
+    expect(url).toContain('tn=NHAN%20PAYS%20FOR%20COM%20GA');
+    expect(url).not.toContain('NHAN+PAYS');
 
     const parsed = new URL(url);
     expect(`${parsed.origin}${parsed.pathname}`).toBe('https://dl.vietqr.io/pay');
-    expect(parsed.searchParams.get('app')).toBe('vcb');
+    expect(parsed.searchParams.get('app')).toBe('bidv');
     expect(parsed.searchParams.get('ba')).toBe('93210706@970403');
     expect(parsed.searchParams.get('am')).toBe('30000');
     expect(parsed.searchParams.get('tn')).toBe('NHAN PAYS FOR COM GA');
     expect(parsed.searchParams.get('bn')).toBe('NGUYEN DAI HUNG');
+    expect(parsed.searchParams.get('url')).toBe('https://app.ninepaws.dpdns.org/bill/abc');
+  });
+
+  it('builds VietQR open-app-only deeplink with https return url', () => {
+    const url = buildVietQrOpenAppLink('vcb');
+    const parsed = new URL(url);
+    expect(`${parsed.origin}${parsed.pathname}`).toBe('https://dl.vietqr.io/pay');
+    expect(parsed.searchParams.get('app')).toBe('vcb');
+    expect(parsed.searchParams.get('url')).toBe(DEFAULT_RETURN_URL);
+    expect(parsed.searchParams.has('ba')).toBe(false);
   });
 });
