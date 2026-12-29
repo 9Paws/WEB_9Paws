@@ -203,7 +203,10 @@ export function BankPickerDialog({
             <div className="grid grid-cols-2 gap-2">
               {filteredApps.map((app) => {
                 const mode = getBankDeeplinkMode(app);
-                if (mode === 'autofill') {
+                const hasRecipientBank = Boolean(
+                  bank.bin.trim() && bank.accountNumber.trim()
+                );
+                if (mode === 'autofill' && hasRecipientBank) {
                   return (
                     <a
                       key={app.id}
@@ -214,7 +217,9 @@ export function BankPickerDialog({
                         memo,
                         accountName: bank.accountName,
                       })}
-                      onClick={handleClose}
+                      onClick={() => {
+                        window.setTimeout(handleClose, 150);
+                      }}
                       className="flex min-h-14 items-center gap-2.5 rounded-xl border border-border bg-white px-2.5 py-2 text-left transition-all hover:border-primary-300 hover:bg-primary-50/60 active:scale-[0.98]"
                     >
                       <BankLogo app={app} />

@@ -1,3 +1,4 @@
+import { sanitizeMemo } from '@/lib/vietqr';
 import { siteConfig } from '@/site.config';
 
 export type DeeplinkMode = 'autofill' | 'vietqr_open' | 'custom_open';
@@ -456,6 +457,86 @@ export function resolveReturnUrl(explicitUrl?: string): string {
   return DEFAULT_RETURN_URL;
 }
 
+export const BIN_TO_VIETQR_BANK_CODE: Readonly<Record<string, string>> = {
+  '970415': 'icb',
+  '970436': 'vcb',
+  '970418': 'bidv',
+  '970405': 'vba',
+  '970448': 'ocb',
+  '970422': 'mb',
+  '970407': 'tcb',
+  '970416': 'acb',
+  '970432': 'vpb',
+  '970423': 'tpb',
+  '970403': 'stb',
+  '970437': 'hdb',
+  '970454': 'vccb',
+  '970429': 'scb',
+  '970441': 'vib',
+  '970443': 'shb',
+  '970431': 'eib',
+  '970426': 'msb',
+  '546034': 'cake',
+  '546035': 'ubank',
+  '971005': 'vtlmoney',
+  '963388': 'timo',
+  '971011': 'vnptmoney',
+  '970400': 'sgicb',
+  '970409': 'bab',
+  '970412': 'pvcb',
+  '971133': 'pvdb',
+  '971025': 'momo',
+  '970414': 'mbv',
+  '970419': 'ncb',
+  '970424': 'shbvn',
+  '970425': 'abb',
+  '970427': 'vab',
+  '970428': 'nab',
+  '970430': 'pgb',
+  '970433': 'vietbank',
+  '970438': 'bvb',
+  '970440': 'seab',
+  '970446': 'coopbank',
+  '970449': 'lpb',
+  '970452': 'klb',
+  '668888': 'kbank',
+  '970467': 'kebhanahn',
+  '168999': 'cubhcm',
+  '977777': 'mafc',
+  '963326': 'tnex',
+  '971101': 'zalopay',
+  '971022': 'baokim',
+  '970466': 'kebhanahcm',
+  '999888': 'vbsp',
+  '971032': 'mvas',
+  '963669': 'icbc',
+  '963686': 'esun',
+  '970465': 'bsp',
+  '963688': 'bochk',
+  '555666': 'bidc',
+  '970434': 'ivb',
+  '970444': 'cbb',
+  '422589': 'cimb',
+  '796500': 'dbs',
+  '970406': 'vikki',
+  '970408': 'gpb',
+  '970442': 'hlbvn',
+  '458761': 'hsbc',
+  '533948': 'citibank',
+  '970439': 'pbvn',
+  '970410': 'scvn',
+  '970458': 'uob',
+  '970421': 'vrb',
+  '970457': 'wvn',
+  '970462': 'kbhn',
+  '970463': 'kbhcm',
+};
+
+export function resolveVietQrBankCode(binOrCode: string): string {
+  const clean = binOrCode.trim().replace(/\s+/g, '');
+  return BIN_TO_VIETQR_BANK_CODE[clean] ?? clean.toLowerCase();
+}
+
 export function buildBankDeepLink(
   appId: string,
   params: {
@@ -468,21 +549,23 @@ export function buildBankDeepLink(
   }
 ): string {
   const { bin, accountNumber, amount, memo, accountName, returnUrl } = params;
-  const cleanAccount = accountNumber.trim();
-  const cleanBin = bin.trim();
+  const cleanAccount = accountNumber.trim().replace(/\s+/g, '');
+  const bankCode = resolveVietQrBankCode(bin);
   const parts: string[] = [
     `app=${encodeURIComponent(appId.trim())}`,
-    `ba=${encodeURIComponent(cleanAccount)}@${encodeURIComponent(cleanBin)}`,
+    `ba=${encodeURIComponent(cleanAccount)}@${encodeURIComponent(bankCode)}`,
   ];
   const roundedAmount = Math.round(amount);
   if (roundedAmount > 0) {
     parts.push(`am=${roundedAmount}`);
   }
-  if (memo.trim()) {
-    parts.push(`tn=${encodeURIComponent(memo.trim())}`);
+  const cleanMemo = sanitizeMemo(memo);
+  if (cleanMemo) {
+    parts.push(`tn=${encodeURIComponent(cleanMemo)}`);
   }
-  if (accountName?.trim()) {
-    parts.push(`bn=${encodeURIComponent(accountName.trim())}`);
+  const cleanAccountName = accountName ? sanitizeMemo(accountName, 70) : '';
+  if (cleanAccountName) {
+    parts.push(`bn=${encodeURIComponent(cleanAccountName)}`);
   }
   parts.push(`url=${encodeURIComponent(resolveReturnUrl(returnUrl))}`);
   return `https://dl.vietqr.io/pay?${parts.join('&')}`;
