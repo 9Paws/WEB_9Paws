@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildVietQrImageUrl,
   buildVietQrPayload,
   crc16ccitt,
   extractMemo,
@@ -76,5 +77,34 @@ describe('vietqr', () => {
     );
     expect(isValidCrc(payload)).toBe(true);
     expect(extractMemo(payload)).toBe('VAN PHU TRA TIEN AN TRUA UIT 14 12');
+  });
+
+  it('builds compact2 VietQR image URL with sanitized params and stripped spaces', () => {
+    const url = buildVietQrImageUrl({
+      bin: ' 970415 ',
+      accountNumber: '1133 6666 8888',
+      amount: 790000.4,
+      memo: 'Quỹ vắc xin COVID',
+      accountName: 'Nguyễn Văn A',
+    });
+
+    const parsed = new URL(url);
+    expect(`${parsed.origin}${parsed.pathname}`).toBe(
+      'https://img.vietqr.io/image/970415-113366668888-compact2.png'
+    );
+    expect(parsed.searchParams.get('amount')).toBe('790000');
+    expect(parsed.searchParams.get('addInfo')).toBe('QUY VAC XIN COVID');
+    expect(parsed.searchParams.get('accountName')).toBe('NGUYEN VAN A');
+  });
+
+  it('omits amount query param in VietQR image URL when amount is 0', () => {
+    const url = buildVietQrImageUrl({
+      bin: '970436',
+      accountNumber: '1029384756',
+      amount: 0,
+      template: 'compact',
+    });
+
+    expect(url).toBe('https://img.vietqr.io/image/970436-1029384756-compact.png');
   });
 });

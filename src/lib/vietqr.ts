@@ -121,3 +121,35 @@ export function getMemberQrPayload(bill: BillPublic, member: MemberShare): strin
     memo: member.memo,
   });
 }
+
+export interface VietQrImageParams {
+  bin: string;
+  accountNumber: string;
+  amount?: number;
+  memo?: string;
+  accountName?: string;
+  template?: 'compact2' | 'compact' | 'qr_only';
+}
+
+export function buildVietQrImageUrl(params: VietQrImageParams): string {
+  const template = params.template ?? 'compact2';
+  const cleanBin = params.bin.trim().replace(/\s+/g, '');
+  const cleanAccount = params.accountNumber.trim().replace(/\s+/g, '');
+  const base = `https://img.vietqr.io/image/${encodeURIComponent(cleanBin)}-${encodeURIComponent(cleanAccount)}-${template}.png`;
+  const queryParts: string[] = [];
+
+  const roundedAmount = params.amount ? Math.round(params.amount) : 0;
+  if (roundedAmount > 0) {
+    queryParts.push(`amount=${roundedAmount}`);
+  }
+  const cleanMemo = params.memo ? sanitizeMemo(params.memo) : '';
+  if (cleanMemo) {
+    queryParts.push(`addInfo=${encodeURIComponent(cleanMemo)}`);
+  }
+  const cleanName = params.accountName ? sanitizeMemo(params.accountName, 70) : '';
+  if (cleanName) {
+    queryParts.push(`accountName=${encodeURIComponent(cleanName)}`);
+  }
+
+  return queryParts.length > 0 ? `${base}?${queryParts.join('&')}` : base;
+}

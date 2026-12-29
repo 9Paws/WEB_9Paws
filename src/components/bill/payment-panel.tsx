@@ -7,7 +7,8 @@ import { Card } from '@/components/ui/card';
 import { useCopy } from '@/hooks/use-copy';
 import { slugify } from '@/lib/bill-logic';
 import { formatAccountNumber, formatTime, formatVnd } from '@/lib/format';
-import { getMemberQrPayload } from '@/lib/vietqr';
+import { buildVietQrImageUrl, getMemberQrPayload } from '@/lib/vietqr';
+import { renderVietQrPngDataUrl } from '@/lib/vietqr-image';
 import { siteConfig } from '@/site.config';
 import { BankPickerDialog } from '@/components/bill/bank-picker-dialog';
 import { QrCode } from '@/components/bill/qr-code';
@@ -79,7 +80,41 @@ export function PaymentPanel({
   onOpenConfirm: () => void;
 }) {
   const [qrDataUrl, setQrDataUrl] = React.useState<string | null>(null);
+  const [vietQrDownload, setVietQrDownload] = React.useState<{
+    url: string;
+    dataUrl: string;
+  } | null>(null);
   const [bankPickerOpen, setBankPickerOpen] = React.useState(false);
+
+  const compact2Url = React.useMemo(() => {
+    if (!member || member.amountDue <= 0 || status === 'PAID') return null;
+    if (!bill.bank.bin.trim() || !bill.bank.accountNumber.trim()) return null;
+    return buildVietQrImageUrl({
+      bin: bill.bank.bin,
+      accountNumber: bill.bank.accountNumber,
+      amount: member.amountDue,
+      memo: member.memo,
+      accountName: bill.bank.accountName,
+      template: 'compact2',
+    });
+  }, [bill.bank.accountName, bill.bank.accountNumber, bill.bank.bin, member, status]);
+
+  React.useEffect(() => {
+    if (!compact2Url) return;
+    let active = true;
+    void renderVietQrPngDataUrl(compact2Url)
+      .then((dataUrl) => {
+        if (active) {
+          setVietQrDownload({ url: compact2Url, dataUrl });
+        }
+      })
+      .catch(() => {
+        // Fallback to local QR dataUrl if img.vietqr.io is unreachable
+      });
+    return () => {
+      active = false;
+    };
+  }, [compact2Url]);
 
   if (!member || !status) {
     return (
@@ -138,12 +173,17 @@ export function PaymentPanel({
   }
 
   const qrPayload = getMemberQrPayload(bill, member);
+  const resolvedVietQrDataUrl =
+    compact2Url && vietQrDownload?.url === compact2Url
+      ? vietQrDownload.dataUrl
+      : null;
+  const downloadDataUrl = resolvedVietQrDataUrl ?? qrDataUrl;
 
   const handleSaveQr = () => {
-    if (!qrDataUrl) return;
+    if (!downloadDataUrl) return;
     const link = document.createElement('a');
-    link.href = qrDataUrl;
-    link.download = `9paws-${slugify(member.name)}-${Math.round(member.amountDue)}.png`;
+    link.href = downloadDataUrl;
+    link.download = `vietqr-9paws-${slugify(member.name)}-${Math.round(member.amountDue)}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -283,7 +323,7 @@ export function PaymentPanel({
               variant="outline"
               className="w-full h-11 rounded-2xl border-primary-200/90 hover:bg-primary-50/70"
               onClick={handleSaveQr}
-              disabled={!qrDataUrl}
+              disabled={!downloadDataUrl}
             >
               <svg
                 width="16"
@@ -338,7 +378,7 @@ export function PaymentPanel({
         bank={bill.bank}
         amount={member.amountDue}
         memo={member.memo}
-        canSaveQr={Boolean(qrDataUrl)}
+        canSaveQr={Boolean(downloadDataUrl)}
         onSaveQr={handleSaveQr}
       />
     </Card>
