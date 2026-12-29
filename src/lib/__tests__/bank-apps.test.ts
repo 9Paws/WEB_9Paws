@@ -11,6 +11,7 @@ import {
   getBankDeeplinkMode,
   mergeWithExtraBankApps,
   normalizeVietQrApps,
+  resolveVietQrBankCode,
 } from '../bank-apps';
 
 describe('bank-apps', () => {
@@ -73,24 +74,32 @@ describe('bank-apps', () => {
     expect(detectMobilePlatform('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('desktop');
   });
 
-  it('builds VietQR autofill deeplink with literal @, %20 spaces, and mandatory https url', () => {
+  it('resolves VietQR bank codes from numeric BINs and preserves lowercase codes', () => {
+    expect(resolveVietQrBankCode('970403')).toBe('stb');
+    expect(resolveVietQrBankCode(' 970415 ')).toBe('icb');
+    expect(resolveVietQrBankCode('970436')).toBe('vcb');
+    expect(resolveVietQrBankCode('VCB')).toBe('vcb');
+    expect(resolveVietQrBankCode('999999')).toBe('999999');
+  });
+
+  it('builds VietQR autofill deeplink with bank code, stripped account spaces, %20 spaces, and mandatory https url', () => {
     const url = buildBankDeepLink('bidv', {
       bin: '970403',
-      accountNumber: '93210706',
+      accountNumber: ' 9321 0706 ',
       amount: 30000.4,
-      memo: 'NHAN PAYS FOR COM GA',
-      accountName: 'NGUYEN DAI HUNG',
+      memo: 'Nhân pays for cơm gà',
+      accountName: 'Nguyễn Đại Hưng',
       returnUrl: 'https://app.ninepaws.dpdns.org/bill/abc',
     });
 
-    expect(url).toContain('ba=93210706@970403');
+    expect(url).toContain('ba=93210706@stb');
     expect(url).toContain('tn=NHAN%20PAYS%20FOR%20COM%20GA');
     expect(url).not.toContain('NHAN+PAYS');
 
     const parsed = new URL(url);
     expect(`${parsed.origin}${parsed.pathname}`).toBe('https://dl.vietqr.io/pay');
     expect(parsed.searchParams.get('app')).toBe('bidv');
-    expect(parsed.searchParams.get('ba')).toBe('93210706@970403');
+    expect(parsed.searchParams.get('ba')).toBe('93210706@stb');
     expect(parsed.searchParams.get('am')).toBe('30000');
     expect(parsed.searchParams.get('tn')).toBe('NHAN PAYS FOR COM GA');
     expect(parsed.searchParams.get('bn')).toBe('NGUYEN DAI HUNG');
